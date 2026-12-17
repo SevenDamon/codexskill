@@ -57,7 +57,18 @@ cp -R "./$skill_name/." "$skills_root/$skill_name/"
 
 目录名和调用标识是 `training-design-production`，Codex 中显示为“培训设计与材料制作”。适用于学校、科技馆等机构的培训、工作坊与教育活动，覆盖需求梳理、目标与时间安排、素材和交互规划、逐页设计、文件制作、局部修订与复盘。详见 [SKILL.md](training-design-production/SKILL.md) 和 [工作流程SOP](training-design-production/references/工作流程SOP.md)。
 
-技能包内含四份模板：培训需求单、方案与逐页设计稿、素材与交互清单、验收与复盘表。按上面的安装方法，将目录名换成 `training-design-production`，复制整个文件夹（包含 `references/`、`templates/`、`examples/`、`agents/` 和 `LICENSE`）。
+安装时请复制整个 `training-design-production/` 目录，保留四份工作模板、示例、参考文档、素材和脚本。可以直接在浏览器中打开 [逐页审阅示例](training-design-production/assets/review.html) 的本地副本。按项目生成独立 HTML 需要 Python 3.9+，仅使用标准库。参见[审阅与试读说明](training-design-production/references/逐页审阅与试读.md)。
+
+#### 培训技能版本与回退
+
+版本标签只对应本技能。需要回退时，先在审阅页备份已有批注和改稿，再下载目标版本的源码包并解压。把当前安装的 `training-design-production` 文件夹完整备份到技能目录之外，随后将目标版本中同名文件夹完整放入原位置，避免旧版混入新文件。其他技能不动。重新打开 Codex 对话验证。
+
+| 版本 | 记录 |
+| --- | --- |
+| [v1.1.0](https://github.com/SevenDamon/codexskill/tree/training-design-production-v1.1.0/training-design-production) | 新增离线逐页审阅和修改迁移、讲师逐字稿与过渡试读。补充实践顺序、综合案例取舍、现场失败预演及手改版本核对。 |
+| [v1.0.0](https://github.com/SevenDamon/codexskill/tree/training-design-production-v1.0.0/training-design-production) | 本次升级前的完整基线，包含原工作流程、策略库、模板及科学展馆背景。 |
+
+#### 培训设计协作
 
 **协作方式：**
 
@@ -85,7 +96,7 @@ cp -R "./$skill_name/." "$skills_root/$skill_name/"
 交付前检查页面排版、链接、二维码和实际可验证的交互，并说明未验证项。
 ```
 
-每场培训的素材、学员数据和成果保存在各自项目目录；本技能包只包含通用规则、模板与文字示例。
+每场培训的素材、学员数据、修改备份和成果保存在各自项目目录。技能包提供通用规则、模板、示例和可复用工具。
 
 ### 教育宣传视觉使用方法
 

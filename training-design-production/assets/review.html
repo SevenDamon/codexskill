@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>逐页审阅</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.68 "Microsoft YaHei",system-ui;color:#1d302d;background:#f4f4ef}button,select,textarea{font:inherit;color:inherit}button,select{border:1px solid #c6d2cb;border-radius:7px;background:white;padding:7px 13px;cursor:pointer;font-size:14px}button:disabled{opacity:.5;cursor:default}button:hover:not(:disabled){border-color:#126d60}button[aria-pressed=true],.primary{color:white;background:#075d52}button:focus-visible,textarea:focus,select:focus{outline:3px solid #e0af55}h1,h2,h3,p{margin:0}h1{font-size:22px}h2{font-size:23px;line-height:1.35}h3{font-size:15px;color:#34514b}header{background:#fff;padding:20px 4vw 13px}small,.quiet{color:#526c64;font-size:14px}nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}header nav{margin-top:12px}.line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}.tools{position:sticky;z-index:2;top:0;background:#fdfdf9;border-block:1px solid #dbe1da;padding:9px 4vw;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tools select{max-width:min(430px,56vw)}.tools span{margin-left:auto;font-size:14px;color:#166c59}main,aside{max-width:1640px;margin:0 auto;padding:20px 4vw}article{background:white;margin-bottom:25px;border:1px solid #dce2db;border-radius:12px;padding:1.45rem;scroll-margin-top:100px}article.changed{border-left:4px solid #178a72}.pagehead{display:flex;align-items:baseline;gap:14px;margin-bottom:18px;flex-wrap:wrap}.pagehead b{font-size:15px;color:#0a705e}.pagehead small{margin-left:auto}.cols{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(285px,1fr);gap:2vw}.frame{width:100%;aspect-ratio:16/9;position:relative;container-type:inline-size;background:white;box-shadow:0 0 0 1px #d6ded7;overflow:hidden}.piece{position:absolute;display:flex;align-items:center;white-space:pre-wrap;line-height:1.36;overflow-wrap:anywhere;font-size:2.6cqw}.title{font-size:4.3cqw;font-weight:750;color:#153b35}.accent{font-size:3.2cqw;font-weight:700;color:#08694f}.hint{font-size:2.2cqw;color:#455a53}.slot{border:1px dashed #539180;color:#326256;justify-content:center;text-align:center;background:#edf6f2;font-size:2.4cqw;padding:1cqw}img.piece{object-fit:contain}.states{margin:0 0 10px}.states button{padding:4px 11px}.states button:last-child{margin-left:auto}fieldset{border:none;margin:0;padding:0;min-width:0}.side p,.script p,aside p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 12px}details{border-top:1px solid #dfe7e2;margin:14px 0 0;padding:10px 0}summary{color:#056651;font-weight:bold;cursor:pointer}label{font-weight:bold;display:block;margin-top:10px;font-size:15px}textarea{display:block;width:100%;min-height:95px;padding:10px;line-height:1.65;background:#fffdfa;border:1px solid #bfcfc5;border-radius:6px;font-size:16px;resize:vertical;font-weight:400;margin:6px 0}.side details button{margin-bottom:8px}.status{font-size:14px;font-weight:700;color:#986022}.script{max-width:820px;margin:auto}.script p{font-size:19px;line-height:1.88}.script .action{font-size:15px;color:#617168}.script .bridge{color:#006452;font-weight:bold}.script .backup{font-size:16px;color:#8d5016}body:not([data-mode=review]) article{max-width:935px;margin:0 auto 22px}aside{color:#874806;background:#fff7e7}dialog{border:none;width:min(95vw,150vh);padding:15px;border-radius:12px}dialog::backdrop{background:#0c2823aa}dialog button{margin-bottom:12px}.alert{color:#9b5014;white-space:pre-wrap}.tag{font-size:13px;padding:4px 0;color:#54746c}.x{padding-inline:12px}
+@media(max-width:900px){.cols{grid-template-columns:1fr}.tools{position:static}.side{margin-top:15px}main,aside,header{padding:14px}article{padding:14px;scroll-margin-top:10px}.pagehead{gap:6px}.pagehead h2{width:100%;font-size:20px}header h1{font-size:20px}.tools span{margin:0}.script p{font-size:17px}}
+@media print{.tools,nav,aside,.states,header .quiet,dialog{display:none}article{break-inside:avoid;border:none}body{background:white}}
+[hidden]{display:none!important}
+</style></head>
+<body data-mode="review">
+<header>
+<div class="line"><h1 id="title"></h1><small id="ver"></small></div>
+<nav><button data-mode="review" aria-pressed="true">逐页审阅</button><button data-mode="all">完整试讲</button><button data-mode="trans">只看过渡</button><button id="txt" class="primary">导出修改</button><button id="talk">导出讲稿</button><button id="save">备份修改</button><button id="load">导入备份</button><input type="file" accept=".json" id="picker" hidden></nav>
+<p class="quiet" style="margin-top:10px">编辑仅保存在本浏览器。交给制作者请导出修改，换设备或换版本前请备份修改。不会改动原课件。</p>
+<p role="alert" class="alert" id="warn"></p>
+</header>
+<div class="tools"><button id="prev">上一页</button><select aria-label="跳到页面" id="jump"></select><button id="next">下一页</button><button id="filter" aria-pressed="false">仅看改动</button><span role="status" id="state"></span></div>
+<aside id="issues" hidden></aside>
+<main id="pages"></main>
+<dialog id="zoom"><button onclick="this.parentNode.close()">关闭预览</button><div id="big"></div></dialog>
+<script id="source" type="application/json">
+{"project":"workshop-example","version":"1","title":"教师研修 · 逐页审阅示例","pages":[
+{"id":"demo","title":"先看现象，还是先讲原因？","time":"3 分钟","goal":"让听众亲历一次需要教师判断的暂停。","action":"先展示操作前的画面，等每个人都作出预测再揭晓。","speech":"纸团放在杯子底部，杯口朝下，直着扣进水里。您猜，纸会湿吗？","transition":"刚才我特意停了一下。换成您的课，哪一刻最值得停？","backup":"没人举手，就请大家先在心里选一个答案。","states":[{"label":"先预测","blocks":[[6,5,88,15,"title","杯底的纸团会湿吗？"],[6,25,53,60,"slot","实验画面 · 直立倒扣前"],[64,30,31,18,"accent","先作判断"],[64,49,31,28,"text","写下你的预测，\n再说说理由。"]]},{"label":"再观察","blocks":[[6,5,88,15,"title","你看到了什么？"],[6,25,53,60,"slot","实验画面 · 取出纸团"],[64,30,31,18,"accent","找一条证据"],[64,49,31,28,"text","哪一个现象让你\n改变了想法？"]]}]},
+{"id":"apply","title":"给自己的课留一次暂停","time":"5 分钟","goal":"把示范迁移到手上的教学任务。","action":"让学员回到旧作品，留意是否出现提前揭晓。","speech":"把您自己的课件打开。找一个学生还没来得及想，答案就出来了的地方。","transition":"现在再看这一处，您怎么知道学生刚才真的想过了？","backup":"没有现成作品，可以先改一句课堂提问。","states":[{"label":"任务","blocks":[[7,10,87,15,"title","哪一步值得先停一下？"],[7,32,45,32,"accent","找一个画面\n改一句提问"],[55,30,38,40,"slot","原作品局部截图"],[7,78,85,10,"hint","5 分钟后，留下修改前后的两个画面。"]]}]},
+{"id":"close","title":"看学生留下了什么","goal":"明确下一次行动的依据。","speech":"下次上课，您会留下学生的哪一句回答？","states":[{"label":"总结","blocks":[[8,12,85,16,"title","这次暂停改变了什么？"],[8,37,80,32,"accent","保留一次预测，\n再听一次解释。"]]}]}
+]}
+</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),data=JSON.parse($('source').textContent),pages=data.pages;
+const mk=(tag,parent,cls='',text='')=>{let e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e};
+const fields=['note','speech','transition'],titles={note:'修改意见',speech:'讲师话术',transition:'转场'},cards=[],label=i=>'P'+String(i+1).padStart(2,'0'),info=i=>label(i)+'　'+pages[i].title+'  ['+pages[i].id+']';
+const key='td-review:'+JSON.stringify([data.project,data.version]),prefix=data.title+'-'+data.version;
+let mode='review',filter=false,issues=[],storageOK=true;
+$('title').textContent=document.title=data.title;$('ver').textContent=data.version+'　共 '+pages.length+' 页';
+function warn(t){$('warn').textContent=t}
+function preview(state,where){
+ const frame=mk('div',where,'frame');frame.style.aspectRatio=data.ratio||'16 / 9';
+ state.blocks.forEach(([x,y,w,h,kind,text,alt])=>{
+  const im=kind==='img',el=mk(im?'img':'div',frame,'piece '+kind,im?'':text);
+  if(im){el.alt=alt||'教学素材';el.src=text}
+  Object.assign(el.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});
+ });return frame
+}
+function drawPage(p,i){
+ const art=mk('article',$('pages'));art.id='page-'+i;
+ const top=mk('div',art,'pagehead');mk('b',top,'',label(i)+' / '+p.id);mk('h2',top,'',p.title);mk('small',top,'',p.time||'');
+ const flag=mk('span',top,'status'),cols=mk('div',art,'cols'),left=mk('div',cols),tabs=mk('nav',left,'states'),previewBox=mk('div',left);
+ const switchState=(n)=>{previewBox.replaceChildren();preview(p.states[n],previewBox);buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===n)))};
+ const buttons=p.states.map((s,n)=>{let b=mk('button',tabs,'',s.label);b.onclick=()=>switchState(n);return b});
+ mk('button',tabs,'','放大').onclick=()=>{$('big').replaceChildren(previewBox.firstChild.cloneNode(true));$('zoom').showModal()};switchState(0);
+ mk('div',left,'tag',p.stage==='sample'?'精排样页 · 核对视觉与放映效果':'布局预览 · 核对文字、比例和顺序，虚线框待放素材');
+ const side=mk('div',cols,'side');
+ for(let [k,t] of [['goal','本页作用'],['action','讲师动作'],['backup','备用说法']])if(p[k]){mk('h3',side,'',t);mk('p',side,'',p[k])}
+ const input={},resets={},base={note:'',speech:p.speech||'',transition:p.transition||''};
+ function edit(parent,f){
+  const lab=mk('label',parent,'',titles[f]),e=input[f]=mk('textarea',lab);
+  e.value=base[f];e.dataset.field=f;e.rows=f==='speech'?6:3;e.placeholder=f==='note'?'只需填写希望调整的地方。':'可直接改写';e.oninput=()=>change(i);
+  if(f!=='note'){const b=resets[f]=mk('button',parent,'','恢复原'+titles[f]);b.onclick=()=>{if(confirm('只恢复本页的'+titles[f]+'？其他修改将保留。')){e.value=base[f];change(i)}}}
+ }
+ edit(side,'note');const fold=mk('details',side);mk('summary',fold,'','展开或编辑话术与转场');edit(fold,'speech');edit(fold,'transition');
+ const script=mk('div',art,'script');script.hidden=true;
+ cards.push({art,script,cols,input,resets,base,flag});
+}
+pages.forEach(drawPage);
+const val=(i,f)=>cards[i].input[f].value;
+function getChanges(i){const c=cards[i];return fields.filter(f=>val(i,f)!==c.base[f])}
+function changed(){
+ const result=[];
+ pages.forEach((p,i)=>{
+  const keys=getChanges(i);if(!keys.length)return;
+  result.push({id:p.id,title:p.title,page:i+1,revision:p.revision||'',next:pages[i+1]?.id||'',edits:Object.fromEntries(keys.map(f=>[f,{original:cards[i].base[f],value:val(i,f)}]))});
+ });return result
+}
+function snapshot(){return {schema:'training-review/1',project:data.project,version:data.version,changes:changed(),unresolved:issues}}
+function update(i){
+ const c=cards[i],m=getChanges(i);c.art.classList.toggle('changed',m.length>0);
+ c.flag.textContent=m.map(f=>titles[f]).join('、');for(const f of ['speech','transition'])c.resets[f].disabled=!m.includes(f)
+}
+function save(){
+ if(!storageOK)return;
+ try{localStorage.setItem(key,JSON.stringify(snapshot()))}catch{storageOK=false;warn('浏览器无法自动保存，请在离开前备份修改。')}
+}
+function count(){
+ const n=cards.filter((c,i)=>getChanges(i).length).length;
+ $('txt').textContent='导出修改（'+n+' 页）';$('txt').disabled=!n;
+ $('state').textContent=(storageOK?'本机草稿':'仅本次窗口')+' · '+n+' 页有改动'+(issues.length?' · '+issues.length+' 项待核对':'');
+}
+function change(i){update(i);save();count();if(filter&&!getChanges(i).length){filter=false;render(i)}}
+function render(focus){
+ document.body.dataset.mode=mode;
+ document.querySelectorAll('[data-mode]').forEach(el=>{if(el.tagName==='BUTTON')el.setAttribute('aria-pressed',String(el.dataset.mode===mode))});
+ $('filter').setAttribute('aria-pressed',String(filter));
+ $('jump').replaceChildren();$('empty')?.remove();
+ cards.forEach((c,i)=>{
+  const p=pages[i],bridge=val(i,'transition');
+  c.art.hidden=(filter&&!getChanges(i).length)||(mode==='trans'&&!bridge.trim());c.script.hidden=mode==='review';c.cols.hidden=mode!=='review';
+  c.script.replaceChildren();
+  if(mode==='all')for(const [a,b] of [['action',p.action],['',val(i,'speech')],['backup',p.backup?'备用　'+p.backup:'']])if(b)mk('p',c.script,a,b);
+  if(mode!=='review'&&bridge.trim()){if(pages[i+1])mk('small',c.script,'','接 '+label(i+1)+'　'+pages[i+1].title);mk('p',c.script,'bridge',bridge)}
+  if(!c.art.hidden)mk('option',$('jump'),'',info(i)).value=i;
+ });
+ if(!$('jump').options.length){mk('p',$('pages'),'quiet',filter?'没有符合筛选条件的修改。':'当前没有过渡话术。').id='empty'}
+ if(focus!==undefined){let target=cards[focus]?.art;if(!target||target.hidden)target=cards.find(c=>!c.art.hidden)?.art;if(target)target.scrollIntoView()}
+ count();sync()
+}
+function sync(){
+ const select=$('jump'),opts=Array.from(select.options);
+ let now=0;opts.forEach((o,j)=>{if(cards[+o.value].art.getBoundingClientRect().top<145)now=j});
+ if(innerHeight+scrollY>=document.documentElement.scrollHeight-2&&scrollY>0)now=opts.length-1;
+ if(opts.length)select.selectedIndex=now;
+ $('prev').disabled=now<=0;$('next').disabled=now>=opts.length-1
+}
+function go(n){if(n!==undefined)cards[+n].art.scrollIntoView({block:'start'})}
+$('jump').onchange=()=>go($('jump').value);
+$('prev').onclick=()=>go($('jump').options[$('jump').selectedIndex-1]?.value);
+$('next').onclick=()=>go($('jump').options[$('jump').selectedIndex+1]?.value);
+addEventListener('scroll',sync,{passive:true});
+document.querySelectorAll('button[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;filter=false;render()});
+$('filter').onclick=()=>{filter=!filter;render()};
+function download(suffix,text,format='text/plain'){
+ const a=mk('a',document.body);a.href=URL.createObjectURL(new Blob([format==='text/plain'?'\uFEFF':'',text],{type:format+';charset=utf-8'}));a.download=prefix+suffix;a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('txt').onclick=()=>download('-修改.txt',prefix+'\n\n'+changed().map(x=>info(x.page-1)+'\n'+Object.entries(x.edits).map(([k,e])=>titles[k]+'\n'+(e.value||'〔有意清空〕')).join('\n')).join('\n\n')+(issues.length?'\n\n另有待核对项，请一并提供 JSON 备份。':''));
+$('talk').onclick=()=>download('-讲稿.txt',prefix+'\n\n'+pages.map((p,i)=>[info(i),p.time,p.action&&'〔动作〕'+p.action,val(i,'speech'),val(i,'transition')&&'〔过渡〕'+val(i,'transition'),p.backup&&'〔备用〕'+p.backup].filter(Boolean).join('\n')).join('\n\n'));
+$('save').onclick=()=>download('-修改备份.json',JSON.stringify(snapshot(),null,2),'application/json');
+function showIssues(){
+ const area=$('issues');area.replaceChildren();area.hidden=!issues.length;
+ if(!issues.length)return;
+ mk('h3',area,'','以下修改未自动套用，请核对原文后手动填写。备份会保留待核对项。');
+ issues.forEach((v,j)=>{const d=mk('details',area);mk('summary',d,'',v.reason+'　'+v.id+'　'+v.title+' / '+titles[v.field]);
+ mk('p',d,'','来自 '+v.version+'　原文　'+v.original+'\n修改　'+v.value);
+ mk('button',d,'','已核对，移除此提示').onclick=()=>{issues.splice(j,1);showIssues();save();count()}
+ })
+}
+function merge(obj){
+ if(!obj||obj.schema!=='training-review/1'||obj.project!==data.project||typeof obj.version!=='string'||!Array.isArray(obj.changes)||!Array.isArray(obj.unresolved))throw Error('请选择同一项目导出的修改备份。');
+ const pending=obj.unresolved.map(v=>{if(!v||!fields.includes(v.field)||!['title','id','version','reason','original','value'].every(k=>typeof v[k]==='string'))throw Error('待核对项格式错误。');return v});
+ const todo=[],seen=new Set();
+ for(const r of obj.changes){
+  if(!r||seen.has(r.id)||!['id','title','revision','next'].every(k=>typeof r[k]==='string')||!r.edits)throw Error('页标识重复或格式错误。');seen.add(r.id);
+  const i=pages.findIndex(p=>p.id===r.id),p=pages[i];
+  for(const [f,e] of Object.entries(r.edits)){
+   if(!fields.includes(f)||typeof e?.value!=='string'||typeof e.original!=='string')throw Error('改动字段无效。');
+   const problem=!p?'当前无此编号':p.title!==r.title||r.revision!==(p.revision||'')?'标题或内容已调整':f==='transition'&&r.next!==(pages[i+1]?.id||'')?'下一页已换':e.original!==cards[i].base[f]?'原文已调整':getChanges(i).includes(f)&&val(i,f)!==e.value?'本机另有修改':'';
+   if(problem)pending.push({version:obj.version,id:r.id,title:r.title,field:f,reason:problem,original:e.original,value:e.value});
+   else todo.push([i,f,e.value])
+  }
+ }
+ for(const [i,f,v] of todo)cards[i].input[f].value=v;
+ const dedup=new Map([...issues,...pending].map(v=>[JSON.stringify(v),v]));issues=Array.from(dedup.values());
+ cards.forEach((_,i)=>update(i));showIssues();return todo.length
+}
+$('load').onclick=()=>$('picker').click();
+$('picker').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const n=merge(JSON.parse((await f.text()).replace(/^\uFEFF/,'')));save();filter=false;mode='review';render();warn('已匹配 '+n+' 项，待核对 '+issues.length+' 项。'+(storageOK?'':'请手动备份。'))}
+ catch(err){warn('未导入。'+err.message)}finally{e.target.value=''}
+};
+try{const old=localStorage.getItem(key);if(old)merge(JSON.parse(old))}catch{storageOK=false;warn('无法安全恢复本地草稿，请用导入和备份保留改动。')}
+cards.forEach((_,i)=>update(i));showIssues();render();
+</script></body></html>
